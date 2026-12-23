@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('./web/competitors.js',import.meta.url),'utf8');
+const {createCompetitors}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+const nodes=new Map(), tabs=[{dataset:{compTab:'auto'}},{dataset:{compTab:'manual'}}];
+globalThis.document={getElementById(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)},querySelectorAll(s){return s==='[data-comp-tab]'?tabs:[]}};
+let call,seed;
+const c=createCompetitors({esc:String,api:async (path,payload)=>{call={path,payload};return {at:new Date().toISOString(),days:30,items:[{id:'abcdefghijk',title:'Video test',channel:'Kênh test',views:'300000',published:new Date().toISOString(),duration:1800,language:'vi'}],warnings:[],matched:1,candidates:1,scanned:1,searched:5}},render(){},onSeed:v=>seed=v,getKey:()=> 'fake-api-key',setKey(){},initial:[],onPersist(){}});
+assert.match(c.html(),/Tự tìm concept nổi bật/);assert.doesNotMatch(c.html(),/compInput/);
+c.bind();await nodes.get('autoScan').onclick();
+assert.equal(call.path,'discover-videos');assert.equal(call.payload.queries.length,5);assert.equal(call.payload.min_views,0);assert.match(c.html(),/300\.000 lượt xem/);
+tabs[1].onclick();assert.match(c.html(),/compInput/);c.bind();
+tabs[0].onclick();assert.match(c.html(),/Video test/);
+console.log('Competitors UI module smoke passed');

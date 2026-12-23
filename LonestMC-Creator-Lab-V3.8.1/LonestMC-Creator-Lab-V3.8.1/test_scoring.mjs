@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('./web/scoring.js',import.meta.url),'utf8');
+const {score,suggest,cleanRatings,renderScore}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+assert.deepEqual(score({clarity:5,appeal:3}),{total:80,coverage:40});
+assert.deepEqual(score({}),{total:null,coverage:0});
+const i={id:'x',title:'Tôi sinh tồn trên đảo',goal:'Đánh bại boss',thumb:'ĐẢO BOSS',core:['A'],extra:[],beats:['a','b','c']};
+const r=suggest(i);
+assert.equal(r.trend,null);assert.equal(score(r).coverage,90);assert.equal(cleanRatings({trend:99}).trend,null);
+assert.match(renderScore({i,ratings:r,esc:String}),/Gợi ý cải thiện/);
+assert.equal(suggest(i,[{conceptId:'other',title:i.title}]).novelty,1);
+console.log('Score tests passed');
